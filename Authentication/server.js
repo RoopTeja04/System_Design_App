@@ -15,7 +15,10 @@ const app = express();
 
 app.use(
     cors({
-        origin: 'https://system-design-app-omega.vercel.app',
+        origin: [
+            'https://system-design-app-omega.vercel.app',
+            'http://localhost:5173',
+        ],
         credentials: true,
     })
 );

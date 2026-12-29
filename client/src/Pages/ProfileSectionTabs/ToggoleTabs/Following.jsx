@@ -1,5 +1,5 @@
 import React from 'react';
-import axios from 'axios';
+import { ProfileAPI } from '@/Services/AuthAPI';
 import { CgProfile } from "react-icons/cg";
 
 const Following = () => {
@@ -9,7 +9,7 @@ const Following = () => {
 
     const fetchFollowersCountByProfileID = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:7001/profile/view-following/${getUserID}`);
+            const res = await ProfileAPI.get(`/profile/view-following/${getUserID}`);
             if (res.status === 200) {
                 setFollowersData(res.data.following);
             }
@@ -24,7 +24,7 @@ const Following = () => {
 
     const removeFollowing = async (id) => {
         try {
-            const res = await axios.delete(`http://localhost:7001/profile/remove-following/${id}`);
+            const res = await ProfileAPI.delete(`/profile/remove-following/${id}`);
             if (res.status === 200) {
                 alert(res.data.message);
                 fetchFollowersCountByProfileID();

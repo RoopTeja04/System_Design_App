@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { ProfileAPI } from '@/Services/AuthAPI';
 import React from 'react';
 import { CgProfile } from "react-icons/cg";
 import { HiCog6Tooth } from "react-icons/hi2";
@@ -42,7 +42,7 @@ const Profile = () => {
 
     const fetchUserProfle = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:7001/profile/view-profile/${getUserID}`);
+            const res = await ProfileAPI.get(`/profile/view-profile/${getUserID}`);
             if (res.status === 200) {
                 setProfile(res.data.User);
             }
@@ -53,7 +53,7 @@ const Profile = () => {
 
     const fetchPostsCountbyProfileID = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:7001/profile/view-posts/${getUserID}`);
+            const res = await ProfileAPI.get(`/profile/view-posts/${getUserID}`);
             if (res.status === 200)
                 setPostCount(res.data.Posts.length);
         }
@@ -64,7 +64,7 @@ const Profile = () => {
 
     const fetchFollowingCountByProfileID = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:7001/profile/view-following/${getUserID}`);
+            const res = await ProfileAPI.get(`/profile/view-following/${getUserID}`);
             if (res.status === 200) {
                 setFollowingCount(res.data.Count);
             }
@@ -75,7 +75,7 @@ const Profile = () => {
 
     const fetchFollowersCountByProfileID = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:7001/profile/view-followers/${getUserID}`);
+            const res = await ProfileAPI.get(`/profile/view-followers/${getUserID}`);
             if (res.status === 200) {
                 setFollowersCount(res.data.Count);
             }

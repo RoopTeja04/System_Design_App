@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { AuthAPI, FeedAPI } from '@/Services/AuthAPI';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AiOutlineHeart, AiFillHeart } from 'react-icons/ai';
@@ -36,7 +36,7 @@ const Feed = () => {
     const validateUser = React.useCallback(async () => {
         try {
             if (!getUserID) return;
-            const res = await axios.get(`http://localhost:5001/auth/validate-user/${getUserID}`);
+            const res = await AuthAPI.get(`/auth/validate-user/${getUserID}`);
             if (res.status === 200)
                 setUserStatus(res.data.FindedUser.name);
         } catch (err) {
@@ -68,7 +68,7 @@ const Feed = () => {
                 uploadedMediaUrl = cloudRes.secure_url;
             }
 
-            const res = await axios.post("http://localhost:6001/feed/upload-post",
+            const res = await FeedAPI.post("/feed/upload-post",
                 {
                     title: formData.title,
                     des: formData.des,
@@ -95,14 +95,14 @@ const Feed = () => {
         try {
             let res;
             if (getUserID) {
-                res = await axios.get(`http://localhost:6001/feed/user-feed/${getUserID}`);
+                res = await FeedAPI.get(`/feed/user-feed/${getUserID}`);
                 if (res.status === 200) {
                     setDailyFeed(res.data.feedPost);
                     return;
                 }
             }
 
-            const allRes = await axios.get("http://localhost:6001/feed/all-posts");
+            const allRes = await FeedAPI.get("/feed/all-posts");
             if (allRes.status === 200) {
                 setDailyFeed(allRes.data.allPosts);
             }
@@ -121,7 +121,7 @@ const Feed = () => {
             if (getUserID) {
                 if (addedBookmarks.some(b => b.postID === postID)) {
                     //Delete Bookmark
-                    const res = await axios.delete(`http://localhost:6001/feed/delete-bookmark?userID=${getUserID}&postID=${postID}`);
+                    const res = await FeedAPI.delete(`/feed/delete-bookmark?userID=${getUserID}&postID=${postID}`);
 
                     if (res.status === 200) {
                         alert(res.data.message);
@@ -130,7 +130,7 @@ const Feed = () => {
                 }
                 else {
                     // add to Bookmark
-                    const res = await axios.post("http://localhost:6001/feed/add-bookmarks",
+                    const res = await FeedAPI.post("/feed/add-bookmarks",
                         {
                             userID: getUserID,
                             postID: postID
@@ -149,7 +149,7 @@ const Feed = () => {
 
     const fetchAddedBookmarks = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:6001/feed/user-bookmarks/${getUserID}`);
+            const res = await FeedAPI.get(`/feed/user-bookmarks/${getUserID}`);
             if (res.status === 200) {
                 setAddedBookmarks(res.data.bookmarks);
             }
@@ -164,7 +164,7 @@ const Feed = () => {
 
     const fetchAddedLikes = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:6001/feed/user-likes/${getUserID}`);
+            const res = await FeedAPI.get(`/feed/user-likes/${getUserID}`);
             if (res.status === 200) {
                 setAddedLikes(res.data.likes);
             }
@@ -198,7 +198,7 @@ const Feed = () => {
                 setAddedLikes(prev => isLiked ? prev.filter(l => l.postID !== postID) : [...prev, { postID }]);
                 if (isLiked) {
                     //Remove Like
-                    const res = await axios.delete("http://localhost:6001/feed/remove-like", {
+                    const res = await FeedAPI.delete("/feed/remove-like", {
                         data: {
                             userID: getUserID,
                             postID: postID,
@@ -210,7 +210,7 @@ const Feed = () => {
                 }
                 else {
                     // ADD Like
-                    const res = await axios.post("http://localhost:6001/feed/add-like", {
+                    const res = await FeedAPI.post("/feed/add-like", {
                         userID: getUserID,
                         postID: postID
                     });
@@ -226,7 +226,7 @@ const Feed = () => {
 
     const handleFollowButton = async ({ UserID, userName }) => {
         try {
-            const res = await axios.post("http://localhost:6001/feed/add-follow", {
+            const res = await FeedAPI.post("/feed/add-follow", {
                 followerID: getUserID,
                 followingID: UserID,
                 userName: userName,

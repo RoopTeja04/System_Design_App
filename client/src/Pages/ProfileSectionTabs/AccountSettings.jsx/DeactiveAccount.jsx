@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IoMdArrowBack } from "react-icons/io";
-import axios from 'axios';
+import { ProfileAPI } from '@/Services/AuthAPI';
 
 const DeactiveAccount = () => {
 
@@ -14,7 +14,7 @@ const DeactiveAccount = () => {
 
     const handleDeactiveBtn = async () => {
         try {
-            const res = await axios.post("http://localhost:7001/profile/deactivate-account",
+            const res = await ProfileAPI.post("/profile/deactivate-account",
                 {
                     reason: reason,
                     days: days,

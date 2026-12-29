@@ -1,5 +1,5 @@
 import React from 'react';
-import axios from 'axios';
+import { FeedAPI } from '@/Services/AuthAPI';
 import { RxCross2 } from "react-icons/rx";
 import { AiOutlineHeart } from 'react-icons/ai';
 import { CgProfile } from "react-icons/cg";
@@ -10,7 +10,7 @@ const CommentsInfo = ({ showComments, setShowComments, post }) => {
 
     const fetchComments = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:6001/feed/comments/${post._id}`);
+            const res = await FeedAPI.get(`/feed/comments/${post._id}`);
             setData(res.data);
         } catch (err) {
             console.log(err);

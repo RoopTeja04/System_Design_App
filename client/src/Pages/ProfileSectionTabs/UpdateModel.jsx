@@ -1,5 +1,5 @@
 import React from 'react';
-import axios from 'axios';
+import { FeedAPI } from '@/Services/AuthAPI';
 import { RxCross2 } from "react-icons/rx";
 
 const UpdateModel = ({ post, visibleUpdateModel, setVisibleUpdateModel }) => {
@@ -19,7 +19,7 @@ const UpdateModel = ({ post, visibleUpdateModel, setVisibleUpdateModel }) => {
     const handleUpdate = async () => {
         setIsUpdating(true);
         try {
-            const res = await axios.put("http://localhost:6001/feed/update-post",
+            const res = await FeedAPI.put("/feed/update-post",
                 {
                     title: updateForm.title,
                     des: updateForm.des,

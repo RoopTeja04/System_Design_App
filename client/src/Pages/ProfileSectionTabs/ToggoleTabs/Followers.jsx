@@ -1,5 +1,5 @@
 import React from 'react';
-import axios from 'axios';
+import { ProfileAPI } from '@/Services/AuthAPI';
 import { CgProfile } from "react-icons/cg";
 
 const Followers = () => {
@@ -10,7 +10,7 @@ const Followers = () => {
 
     const fetchFollowersCountByProfileID = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:7001/profile/view-followers/${getUserID}`);
+            const res = await ProfileAPI.get(`/profile/view-followers/${getUserID}`);
             if (res.status === 200) {
                 setFollowersData(res.data.followers);
             }

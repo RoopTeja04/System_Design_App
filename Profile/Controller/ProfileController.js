@@ -1,25 +1,7 @@
 const UserModel = require('../Model/UserModel');
-const { createClient } = require('redis');
+const cache = require('../../Shared/Cache');
 const PostModel = require('../Model/post');
 const FollowModel = require('../Model/Follow');
-
-const createRedisClient = createClient({
-    username: process.env.Redis_Username,
-    password: process.env.Redis_Password,
-    socket: {
-        host: process.env.Redis_Host,
-        port: process.env.Redis_Port,
-    },
-});
-
-createRedisClient
-    .connect()
-    .then(() => {
-        console.log('Redis Connected Successfully');
-    })
-    .catch((err) => {
-        console.log('Redis connection failed:', err);
-    });
 
 exports.getProfileByID = async (req, res) => {
     try {
@@ -29,9 +11,9 @@ exports.getProfileByID = async (req, res) => {
             return res.status(401).json({ message: 'Unaurthozied Access' });
         }
 
-        const cacheKey = `profile: ${userID}`;
+        const cacheKey = `profile:${userID}`;
 
-        const CachedData = await createRedisClient.get(cacheKey);
+        const CachedData = await cache.get(cacheKey);
 
         if (CachedData) {
             return res.status(200).json({
@@ -42,13 +24,15 @@ exports.getProfileByID = async (req, res) => {
 
         const user = await UserModel.findById(userID);
 
-        await createRedisClient.setEx(userID, 60, JSON.stringify(user));
-
         if (!user) {
             return res.status(404).json({ message: 'User Not Found' });
         }
 
-        return res.status(200).json({ message: 'Success', User: user });
+        const safeUser = user.toObject();
+        delete safeUser.password;
+        await cache.setEx(cacheKey, 60, JSON.stringify(safeUser));
+
+        return res.status(200).json({ message: 'Success', User: safeUser });
     } catch (err) {
         res.status(500).json({ message: err });
     }
@@ -58,7 +42,7 @@ exports.getPostsByUserID = async (req, res) => {
     try {
         const { userID } = req.params;
 
-        const cacheKey = `posts: ${userID}`;
+        const cacheKey = `posts:${userID}`;
 
         const findUser = await UserModel.findById(userID);
 
@@ -77,7 +61,7 @@ exports.getPostsByUserID = async (req, res) => {
 
         const Posts = await PostModel.find({ userID }).sort({ createdAt: -1 });
 
-        await createRedisClient.setEx(userID, 60, JSON.stringify(Posts));
+        await cache.setEx(cacheKey, 60, JSON.stringify(Posts));
 
         return res.status(200).json({ message: 'Success', Posts });
     } catch (err) {
@@ -186,7 +170,7 @@ exports.ReactivateAccount = async (req, res) => {
         const findUser = await UserModel.findById(userID);
 
         if (!findUser) {
-            res.status(404).json({ message: 'User Not Found' });
+            return res.status(404).json({ message: 'User Not Found' });
         }
 
         if (status) {

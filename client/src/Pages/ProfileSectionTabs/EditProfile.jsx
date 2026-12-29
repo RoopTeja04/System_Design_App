@@ -1,5 +1,5 @@
 import React from 'react';
-import axios from 'axios';
+import { ProfileAPI } from '@/Services/AuthAPI';
 import { IoMdArrowBack } from "react-icons/io";
 import { useNavigate } from 'react-router-dom';
 
@@ -19,7 +19,7 @@ const EditProfile = () => {
     React.useEffect(() => {
         const fetchData = async () => {
             try {
-                const res = await axios.get(`http://localhost:7001/profile/view-profile/${getUserID}`);
+                const res = await ProfileAPI.get(`/profile/view-profile/${getUserID}`);
                 if (res.status === 200) {
                     setUpdateData(res.data.User);
                 }
@@ -40,7 +40,7 @@ const EditProfile = () => {
         setLoading(true);
         try {
             console.log(updateData);
-            const res = await axios.put("http://localhost:7001/profile/update-account",
+            const res = await ProfileAPI.put("/profile/update-account",
                 { ...updateData, userID: getUserID }
             );
             if (res.status === 200) {
