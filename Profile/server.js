@@ -8,6 +8,7 @@ dotenv.config({ path: path.join(__dirname, '../.env') });
 
 const ConnectDB = require('../Shared/ConfigDB');
 const ProfileRouter = require('./Routes/ProfileRoutes');
+const { DeleteExpiredAccounts } = require('./Controller/ProfileController');
 
 ConnectDB(mongoose);
 
@@ -26,6 +27,16 @@ app.get('/', (req, res) => {
 });
 
 app.use('/profile', ProfileRouter);
+
+setInterval(() => {
+    DeleteExpiredAccounts().catch((error) => {
+        console.error('Scheduled account cleanup failed:', error.message);
+    });
+}, 60 * 1000).unref();
+
+DeleteExpiredAccounts().catch((error) => {
+    console.error('Scheduled account cleanup failed:', error.message);
+});
 
 app.listen(7001, () => {
     console.log('Profile Server running on port 7001');

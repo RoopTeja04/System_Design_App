@@ -7,9 +7,16 @@ const JWT_SECRET = process.env.JWT_SECRET;
 exports.CreateAccount = async (req, res) => {
     const data = req.body;
 
-    if (!data.email || !data.password || !data.name) {
+    if (!data.email || !data.password || !data.name || !data.username) {
         return res.status(400).json({
-            message: 'Fill all the fields to create account',
+            message: 'Name, username, email, and password are required',
+        });
+    }
+
+    const username = String(data.username).trim();
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) {
+        return res.status(400).json({
+            message: 'Username must be 3-20 letters, numbers, or underscores',
         });
     }
 
@@ -21,10 +28,16 @@ exports.CreateAccount = async (req, res) => {
                 message: 'Already Registered',
             });
 
+        const findUsername = await UserModel.findOne({ username });
+        if (findUsername) {
+            return res.status(409).json({ message: 'Username is already taken' });
+        }
+
         const hashpasword = await bcrypt.hash(data.password, 10);
 
         const createdAccount = await UserModel.create({
             name: data.name,
+            username,
             email: data.email,
             password: hashpasword,
         });
@@ -71,6 +84,16 @@ exports.Login = async (req, res) => {
 
         if (!comparePassword)
             return res.status(401).json({ message: 'Invalid Password' });
+
+        if (
+            findEmail.isDeletionScheduled &&
+            findEmail.scheduledDeletionAt &&
+            findEmail.scheduledDeletionAt <= new Date()
+        ) {
+            return res.status(410).json({
+                message: 'The account recovery period has ended and deletion is being processed.',
+            });
+        }
 
         const Token = jwt.sign(
             {

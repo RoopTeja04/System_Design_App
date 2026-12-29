@@ -52,6 +52,21 @@ const AddComments = ({ postID, closeComments, setDailyFeed }) => {
         fetchCommentsByPostID();
     }, [DefaultValues, fetchCommentsByPostID]);
 
+    React.useEffect(() => {
+        const baseURL = FeedAPI.defaults.baseURL;
+        if (!baseURL || typeof EventSource === 'undefined') return undefined;
+
+        const events = new EventSource(`${baseURL}/feed/events`);
+        events.onmessage = (message) => {
+            const update = JSON.parse(message.data);
+            if (update.type !== 'connected' && update.postID === postID._id) {
+                fetchCommentsByPostID();
+            }
+        };
+
+        return () => events.close();
+    }, [postID._id, fetchCommentsByPostID]);
+
     const handleUploadComment = async () => {
         try {
             if (!formData.comment.trim()) return;

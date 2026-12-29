@@ -32,6 +32,7 @@ const Feed = () => {
     const [DailyFeed, setDailyFeed] = React.useState([]);
     const [activeComment, setActiveComment] = React.useState(null);
     const [loading, setLoading] = React.useState(false);
+    const [liveConnected, setLiveConnected] = React.useState(false);
 
     const validateUser = React.useCallback(async () => {
         try {
@@ -177,6 +178,33 @@ const Feed = () => {
         fetchAddedLikes();
     }, [fetchAddedLikes]);
 
+    React.useEffect(() => {
+        const baseURL = FeedAPI.defaults.baseURL;
+        if (!baseURL || typeof EventSource === 'undefined') return undefined;
+
+        const events = new EventSource(`${baseURL}/feed/events`);
+        let refreshTimer;
+        events.onopen = () => setLiveConnected(true);
+        events.onerror = () => setLiveConnected(false);
+
+        events.onmessage = (message) => {
+            const update = JSON.parse(message.data);
+            if (update.type === 'connected') return;
+
+            window.clearTimeout(refreshTimer);
+            refreshTimer = window.setTimeout(() => {
+                getAllPosts();
+                fetchAddedLikes();
+                fetchAddedBookmarks();
+            }, 150);
+        };
+
+        return () => {
+            window.clearTimeout(refreshTimer);
+            events.close();
+        };
+    }, [getAllPosts, fetchAddedLikes, fetchAddedBookmarks]);
+
     const handleLikeFunction = async ({ postID }) => {
         try {
             if (getUserID) {
@@ -260,6 +288,12 @@ const Feed = () => {
 
     return (
         <div className="max-w-3xl mx-auto space-y-6">
+            <div className="flex justify-end">
+                <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-gray-600 shadow-sm">
+                    <span className={`h-2 w-2 rounded-full ${liveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                    {liveConnected ? 'Live updates on' : 'Connecting to live updates'}
+                </span>
+            </div>
             {
                 UserStatus ? (
                     <div className='bg-white rounded-2xl shadow-lg p-6'>
