@@ -13,6 +13,8 @@ import DeactiveAccount from '../Pages/ProfileSectionTabs/AccountSettings.jsx/Dea
 import AccountDeletion from '../Pages/ProfileSectionTabs/AccountSettings.jsx/AccountDeletion';
 import ProtectedRoutes from './ProtectedRoutes';
 import Reactivate from '../Components/AuthComponents/Reactivate';
+import Messages from '../Pages/Messages';
+import Notifications from '../Pages/Notifications';
 
 const Router = createBrowserRouter([
     { path: '/', element: <Login /> },
@@ -28,6 +30,9 @@ const Router = createBrowserRouter([
                 children: [
                     { index: true, element: <Feed /> },
                     { path: 'search', element: <Search /> },
+                    { path: 'messages', element: <Messages /> },
+                    { path: 'messages/:personID', element: <Messages /> },
+                    { path: 'notifications', element: <Notifications /> },
                     {
                         path: 'profile',
                         element: <Profile />,

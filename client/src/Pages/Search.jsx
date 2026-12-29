@@ -1,12 +1,16 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { FeedAPI } from '@/Services/AuthAPI';
 
 const Search = () => {
+    const navigate = useNavigate();
+    const currentUserID = localStorage.getItem('UserID');
     const [query, setQuery] = React.useState('');
     const [posts, setPosts] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
     const [error, setError] = React.useState('');
+    const [liveConnected, setLiveConnected] = React.useState(false);
 
     React.useEffect(() => {
         let active = true;
@@ -23,8 +27,23 @@ const Search = () => {
         };
 
         loadPosts();
+        const baseURL = FeedAPI.defaults.baseURL;
+        const events = baseURL && typeof EventSource !== 'undefined'
+            ? new EventSource(`${baseURL}/feed/events`)
+            : null;
+
+        if (events) {
+            events.onopen = () => setLiveConnected(true);
+            events.onerror = () => setLiveConnected(false);
+            events.onmessage = (message) => {
+                const update = JSON.parse(message.data);
+                if (update.type !== 'connected') loadPosts();
+            };
+        }
+
         return () => {
             active = false;
+            events?.close();
         };
     }, []);
 
@@ -43,6 +62,10 @@ const Search = () => {
                 </p>
                 <h1 className="mt-2 text-3xl font-bold text-gray-900">Find something inspiring</h1>
                 <p className="mt-2 text-gray-500">Search posts and people across the community.</p>
+                <p className="mt-3 inline-flex items-center gap-2 text-xs font-medium text-gray-500">
+                    <span className={`h-2 w-2 rounded-full ${liveConnected ? 'bg-emerald-500' : 'bg-amber-400'}`} />
+                    {liveConnected ? 'Live results' : 'Connecting to live results'}
+                </p>
             </div>
 
             <label className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 shadow-sm focus-within:border-purple-400 focus-within:ring-4 focus-within:ring-purple-100">
@@ -79,6 +102,11 @@ const Search = () => {
                                     <p className="text-sm font-medium text-purple-600">{post.profileName || 'Community member'}</p>
                                     <h2 className="text-lg font-semibold text-gray-900">{post.title}</h2>
                                     {post.des && <p className="line-clamp-3 text-sm leading-6 text-gray-600">{post.des}</p>}
+                                    {post.userID && post.userID !== currentUserID && (
+                                        <button type="button" onClick={() => navigate(`/main/messages/${post.userID}`)} className="mt-2 rounded-full border border-violet-200 px-4 py-2 text-sm font-semibold text-violet-700 transition hover:bg-violet-50">
+                                            Message
+                                        </button>
+                                    )}
                                 </div>
                             </article>
                         ))}

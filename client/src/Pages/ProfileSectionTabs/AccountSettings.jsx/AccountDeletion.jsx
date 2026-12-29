@@ -1,9 +1,36 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { IoMdArrowBack } from "react-icons/io";
+import { ProfileAPI } from '@/Services/AuthAPI';
 
 const AccountDeletion = () => {
     const navigate = useNavigate();
+    const [reason, setReason] = React.useState('');
+    const [loading, setLoading] = React.useState(false);
+    const [error, setError] = React.useState('');
+
+    const handleDeleteRequest = async () => {
+        const userID = localStorage.getItem('UserID');
+        if (!userID) {
+            navigate('/', { replace: true });
+            return;
+        }
+        if (!window.confirm('Schedule account deletion? You can cancel within 15 days by signing in and reactivating your account.')) return;
+
+        setLoading(true);
+        setError('');
+        try {
+            const response = await ProfileAPI.post('/profile/delete-account', { userID, reason });
+            localStorage.removeItem('UserID');
+            localStorage.removeItem('Token');
+            window.alert(response.data.message);
+            navigate('/', { replace: true });
+        } catch (requestError) {
+            setError(requestError.response?.data?.message || 'We could not schedule deletion. Please try again.');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     return (
         <>
@@ -44,8 +71,9 @@ const AccountDeletion = () => {
 
                     <div className="flex space-x-8 mt-4">
                         <select
+                            value={reason}
+                            onChange={(event) => setReason(event.target.value)}
                             className="w-68 px-4 py-2 border border-gray-400 rounded-md focus:cursor-pointer"
-                            placeholder="Select a Reason"
                         >
                             <option value="">Select a Reason</option>
                             <option value="privacy">I have privacy concerns</option>
@@ -59,6 +87,8 @@ const AccountDeletion = () => {
                         </select>
                     </div>
 
+                    {error && <p role="alert" className="text-right text-sm font-medium text-red-600">{error}</p>}
+
                     <div className="flex flex-row justify-end items-center w-[100%] mt-6 space-x-8">
                         <button
                             onClick={() => navigate(-1)}
@@ -68,9 +98,11 @@ const AccountDeletion = () => {
                         </button>
 
                         <button
-                            className="p-2 px-10 border-2 border-red-600 text-red-600 rounded-md cursor-pointer hover:bg-red-600 hover:text-white transition-all duration-300 text-md font-semibold"
+                            onClick={handleDeleteRequest}
+                            disabled={loading}
+                            className="p-2 px-10 border-2 border-red-600 text-red-600 rounded-md cursor-pointer hover:bg-red-600 hover:text-white transition-all duration-300 text-md font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                            Delete Account
+                            {loading ? 'Scheduling…' : 'Delete Account'}
                         </button>
                     </div>
                 </div>

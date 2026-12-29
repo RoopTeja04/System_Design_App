@@ -35,6 +35,14 @@ const UserSchema = new mongoose.Schema(
             type: String,
             default: null,
         },
+        isDeletionScheduled: {
+            type: Boolean,
+            default: false,
+        },
+        scheduledDeletionAt: {
+            type: Date,
+            default: null,
+        },
     },
     { timestamps: true }
 );

@@ -2,6 +2,67 @@ const UserModel = require('../Model/UserModel');
 const cache = require('../../Shared/Cache');
 const PostModel = require('../Model/post');
 const FollowModel = require('../Model/Follow');
+const LikeModel = require('../../Feed/Model/Likes');
+const BookmarkModel = require('../../Feed/Model/Bookmarks');
+const CommentModel = require('../../Feed/Model/Comment');
+const MessageModel = require('../../Feed/Model/Message');
+const NotificationModel = require('../../Feed/Model/Notification');
+
+const removeAccountData = async (userID) => {
+    const userPosts = await PostModel.find({ userID }).select('_id').lean();
+    const postIDs = userPosts.map((post) => post._id);
+
+    await Promise.all([
+        PostModel.deleteMany({ userID }),
+        FollowModel.deleteMany({ $or: [{ followerID: userID }, { followingID: userID }] }),
+        LikeModel.deleteMany({ $or: [{ userID }, { postID: { $in: postIDs.map(String) } }] }),
+        BookmarkModel.deleteMany({ $or: [{ userID }, { postID: { $in: postIDs } }] }),
+        CommentModel.deleteMany({ $or: [{ userID }, { postID: { $in: postIDs.map(String) } }] }),
+        MessageModel.deleteMany({ $or: [{ senderID: userID }, { recipientID: userID }] }),
+        NotificationModel.deleteMany({ $or: [{ userID }, { actorID: userID }] }),
+        UserModel.findByIdAndDelete(userID),
+    ]);
+};
+
+exports.DeleteExpiredAccounts = async () => {
+    const expiredUsers = await UserModel.find({
+        isDeletionScheduled: true,
+        scheduledDeletionAt: { $lte: new Date() },
+    }).select('_id').lean();
+
+    for (const user of expiredUsers) {
+        await removeAccountData(String(user._id));
+    }
+};
+
+exports.RequestAccountDeletion = async (req, res) => {
+    try {
+        const { userID, reason } = req.body;
+        if (!userID) {
+            return res.status(400).json({ message: 'Unable to schedule account deletion' });
+        }
+
+        const user = await UserModel.findById(userID);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        const scheduledDeletionAt = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000);
+        user.isDeactived = true;
+        user.isDeletionScheduled = true;
+        user.scheduledDeletionAt = scheduledDeletionAt;
+        user.deactiveUntill = scheduledDeletionAt;
+        user.deactivateReason = reason || 'Account deletion requested';
+        await user.save();
+
+        return res.status(200).json({
+            message: 'Account deletion is scheduled. Sign in and reactivate within 15 days to cancel it.',
+            scheduledDeletionAt,
+        });
+    } catch {
+        return res.status(500).json({ message: 'Unable to schedule account deletion' });
+    }
+};
 
 exports.getProfileByID = async (req, res) => {
     try {
@@ -173,10 +234,20 @@ exports.ReactivateAccount = async (req, res) => {
             return res.status(404).json({ message: 'User Not Found' });
         }
 
+        if (
+            findUser.isDeletionScheduled &&
+            findUser.scheduledDeletionAt &&
+            findUser.scheduledDeletionAt <= new Date()
+        ) {
+            return res.status(410).json({ message: 'The account recovery period has ended.' });
+        }
+
         if (status) {
             findUser.isDeactived = false;
             findUser.deactiveUntill = null;
             findUser.deactivateReason = null;
+            findUser.isDeletionScheduled = false;
+            findUser.scheduledDeletionAt = null;
         }
 
         await findUser.save();

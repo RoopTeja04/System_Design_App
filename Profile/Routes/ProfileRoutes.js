@@ -8,6 +8,7 @@ const {
     DeactivateAccount,
     ReactivateAccount,
     UpdateAccount,
+    RequestAccountDeletion,
 } = require('../Controller/ProfileController');
 const ProfileRouter = express.Router();
 
@@ -19,6 +20,7 @@ ProfileRouter.get('/view-followers/:userID', getFollowersByID);
 
 // Post Routes
 ProfileRouter.post('/deactivate-account', DeactivateAccount);
+ProfileRouter.post('/delete-account', RequestAccountDeletion);
 
 // Put Routes
 ProfileRouter.put('/reactivate-account', ReactivateAccount);
