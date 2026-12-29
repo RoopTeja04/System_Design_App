@@ -3,7 +3,7 @@ import { RxCross2 } from "react-icons/rx";
 import { CgProfile } from 'react-icons/cg';
 import { IoIosSend } from "react-icons/io";
 import { BiComment } from "react-icons/bi";
-import axios from 'axios';
+import { FeedAPI } from '@/Services/AuthAPI';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 dayjs.extend(relativeTime);
@@ -38,7 +38,7 @@ const AddComments = ({ postID, closeComments, setDailyFeed }) => {
 
     const fetchCommentsByPostID = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:6001/feed/comments/${postID._id}`);
+            const res = await FeedAPI.get(`/feed/comments/${postID._id}`);
             if (res.status === 200) {
                 setComments(res.data.comments);
             }
@@ -55,7 +55,7 @@ const AddComments = ({ postID, closeComments, setDailyFeed }) => {
     const handleUploadComment = async () => {
         try {
             if (!formData.comment.trim()) return;
-            const res = await axios.post("http://localhost:6001/feed/add-comment",
+            const res = await FeedAPI.post("/feed/add-comment",
                 {
                     postID: formData.postID,
                     userID: formData.UserID,
@@ -92,7 +92,7 @@ const AddComments = ({ postID, closeComments, setDailyFeed }) => {
 
     const handleDeleteComment = async ({ commentID, userID }) => {
         try {
-            const res = await axios.delete(`http://localhost:6001/feed/remove-comment/${commentID}/${userID}`);
+            const res = await FeedAPI.delete(`/feed/remove-comment/${commentID}/${userID}`);
             if (res.status === 200) {
                 setDailyFeed(prev =>
                     prev.map(p =>
@@ -108,7 +108,7 @@ const AddComments = ({ postID, closeComments, setDailyFeed }) => {
 
     const saveEditComment = async () => {
         try {
-            const res = await axios.put(`http://localhost:6001/feed/update-comment`, {
+            const res = await FeedAPI.put(`/feed/update-comment`, {
                 commentID: editingCommentId,
                 userID: getUserID,
                 comment: editedComment,

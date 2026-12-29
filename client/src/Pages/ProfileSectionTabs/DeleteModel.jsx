@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { FeedAPI } from '@/Services/AuthAPI';
 import React from 'react'
 
 const DeleteModel = ({ post, visibleDeleteModel, setVisibleDeleteModel }) => {
@@ -8,7 +8,7 @@ const DeleteModel = ({ post, visibleDeleteModel, setVisibleDeleteModel }) => {
     const handleDeletePost = async ({ postID }) => {
         setIsDeleting(true);
         try {
-            const res = await axios.delete(`http://localhost:6001/feed/delete-post/${postID}`);
+            const res = await FeedAPI.delete(`/feed/delete-post/${postID}`);
             if (res.status === 200) {
                 setVisibleDeleteModel(!visibleDeleteModel)
             }

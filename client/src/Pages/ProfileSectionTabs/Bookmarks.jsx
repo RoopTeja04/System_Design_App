@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { FeedAPI } from '@/Services/AuthAPI';
 import React from 'react';
 import { BsBookmarkFill } from 'react-icons/bs';
 import { AiOutlineHeart } from 'react-icons/ai';
@@ -18,8 +18,8 @@ const Bookmarks = () => {
 
     const fetchBookmarks = React.useCallback(async () => {
         try {
-            const res = await axios.get(
-                `http://localhost:6001/feed/user-bookmarks-by-user/${userID}`
+            const res = await FeedAPI.get(
+                `/feed/user-bookmarks-by-user/${userID}`
             );
             if (res.status === 200) {
                 setBookmarksData(res.data.bookmarks);
@@ -35,8 +35,8 @@ const Bookmarks = () => {
 
     const handleDeleteBookmark = async ({ bookmarkID }) => {
         try {
-            const res = await axios.delete(
-                `http://localhost:6001/feed/delete-bookmark?userID=${userID}&postID=${bookmarkID}`
+            const res = await FeedAPI.delete(
+                `/feed/delete-bookmark?userID=${userID}&postID=${bookmarkID}`
             );
             if (res.status === 200) {
                 alert(res.data.message);

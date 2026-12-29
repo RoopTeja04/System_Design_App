@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { AuthAPI } from '@/Services/AuthAPI';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -23,7 +23,7 @@ const Forgot = () => {
         setLodaing(true)
 
         try {
-            const res = await axios.post("http://localhost:5001/auth/forgot-password",
+            const res = await AuthAPI.post("/auth/forgot-password",
                 { email: formData.email, newPassword: formData.newPassword, confirmPassword: formData.confirmPassword }
             );
             if (res.status === 200) {

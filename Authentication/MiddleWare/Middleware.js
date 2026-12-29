@@ -1,6 +1,5 @@
 const jwt = require('jsonwebtoken');
-const JWT_SECRET = process.env.JWT_SECRET;
-const { createClient } = require('redis');
+const rateLimitBuckets = new Map();
 
 exports.verifyToken = (req, res, next) => {
     const Token = req.headers['authorization'];
@@ -15,13 +14,13 @@ exports.verifyToken = (req, res, next) => {
     }
 
     try {
-        const decodedToken = jwt.verify(Token, JWT_SECRET);
+        const decodedToken = jwt.verify(Token.replace(/^Bearer\s+/i, ''), process.env.JWT_SECRET);
         req.user = decodedToken;
         if (req.user) {
             next();
         }
     } catch (err) {
-        return res.status(500).json({
+        return res.status(401).json({
             error: {
                 code: 'Internal Server Error',
                 message: 'Token Verification Failed',
@@ -30,33 +29,21 @@ exports.verifyToken = (req, res, next) => {
     }
 };
 
-const createRedisClient = createClient({
-    username: process.env.Redis_Username,
-    password: process.env.Redis_Password,
-    socket: {
-        host: process.env.Redis_Host,
-        port: process.env.Redis_Port,
-    },
-});
+exports.RateLimit = async (req, res, next) => {
+    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const bucket = rateLimitBuckets.get(key);
+    const count = bucket && now < bucket.resetAt ? bucket.count + 1 : 1;
 
-createRedisClient
-    .connect()
-    .then(() => {
-        console.log('Redis Connected Successfully');
-    })
-    .catch((err) => {
-        console.log('Redis Connection Failed', err);
+    rateLimitBuckets.set(key, {
+        count,
+        resetAt: bucket && now < bucket.resetAt ? bucket.resetAt : now + 60_000,
     });
 
-exports.RateLimit = async (req, res, next) => {
-    const UserID = req.ip;
-
-    const key = `rate limit: ${UserID}`;
-
-    const count = await createRedisClient.incr(key);
-
-    if (count === 1) {
-        await createRedisClient.expire(key, 60);
+    if (rateLimitBuckets.size > 10_000) {
+        for (const [ip, entry] of rateLimitBuckets) {
+            if (now >= entry.resetAt) rateLimitBuckets.delete(ip);
+        }
     }
 
     if (count > 10) {
@@ -68,5 +55,5 @@ exports.RateLimit = async (req, res, next) => {
         });
     }
 
-    next();
+    return next();
 };

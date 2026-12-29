@@ -16,3 +16,7 @@ Note: This will impact Vite dev & build performances.
 ## Expanding the ESLint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+
+## API environment
+
+Vite uses `.env.development` for local development. The client API services use localhost ports 5001, 6001, and 7001 in development. Production builds read `VITE_AUTH_API_URL`, `VITE_FEED_API_URL`, and `VITE_PROFILE_API_URL`; set the Feed and Profile production URLs in Vercel before deploying. The Auth service defaults to the production Render URL already used by this project.

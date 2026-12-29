@@ -1,4 +1,4 @@
-import axios from 'axios';
+import { AuthAPI, FeedAPI, ProfileAPI } from '@/Services/AuthAPI';
 import React from 'react';
 import { BsThreeDots } from 'react-icons/bs';
 import { MdOutlinePostAdd, MdEdit, MdDelete, MdInfo } from 'react-icons/md';
@@ -34,7 +34,7 @@ const Posts = () => {
 
     const fetchProfile = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:7001/profile/view-posts/${getUserID}`);
+            const res = await ProfileAPI.get(`/profile/view-posts/${getUserID}`);
             if (res.status === 200)
                 setPostsData(res.data.Posts);
         }
@@ -45,7 +45,7 @@ const Posts = () => {
 
     const validateUser = React.useCallback(async () => {
         try {
-            const res = await axios.get(`http://localhost:5001/auth/validate-user/${getUserID}`);
+            const res = await AuthAPI.get(`/auth/validate-user/${getUserID}`);
             if (res.status === 200)
                 setUserStatus(res.data.FindedUser.name);
         } catch (err) {
@@ -84,7 +84,7 @@ const Posts = () => {
             }
             else {
                 if (UserStatus) {
-                    const res = await axios.post("http://localhost:6001/feed/upload-post",
+                    const res = await FeedAPI.post("/feed/upload-post",
                         {
                             title: formData.title,
                             des: formData.des,
